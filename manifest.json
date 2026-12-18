@@ -1,11 +1,14 @@
 {
-  "name": "ระบบสารสนเทศครู KSW",
-  "short_name": "KSW Teacher",
+  "id": "/test/",
+  "name": "KSW KRU",
+  "short_name": "KSW KRU",
+  "description": "ระบบสารสนเทศครู KSW",
+  "lang": "th",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f0f2f5",
-  "theme_color": "#2563eb",
+  "background_color": "#ffffff",
+  "theme_color": "#ca8a04",
   "icons": [
     { "src": "favicon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
