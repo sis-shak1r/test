@@ -1,4 +1,4 @@
-// firebase-messaging-sw.js — วางไว้โฟลเดอร์เดียวกับ index.html (https://mutecc.github.io/teacher/)
+// firebase-messaging-sw.js — วางไว้โฟลเดอร์เดียวกับ index.html 
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
