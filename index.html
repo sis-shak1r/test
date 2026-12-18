@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <base target="_top">
   <title>ระบบสารสนเทศ KSW</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#2563eb">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -153,6 +153,37 @@
     .pk-item:hover { background:var(--hover); }
     .pk-tab { flex:1; padding:.6rem; text-align:center; font-weight:600; border-bottom:3px solid transparent; cursor:pointer; color:var(--muted); background:none; border-top:0; border-left:0; border-right:0; font-family:inherit; font-size:.95rem; }
     .pk-tab.on { color:var(--primary); border-bottom-color:var(--primary); }
+
+    /* ---------- ตรึงหน้าจอบนมือถือ + ระยะห่างหน้าเมนู ---------- */
+    html { -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipulation; }
+    body { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+    input, textarea, select { font-size:16px !important; } /* iOS จะซูมอัตโนมัติถ้าฟอนต์ต่ำกว่า 16px */
+    .modal { overscroll-behavior:contain; }
+    .main-content-area-padded {
+      padding: calc(max(1rem, env(safe-area-inset-top)) + 6rem) 1.5rem calc(7rem + env(safe-area-inset-bottom)) 1.5rem !important;
+    }
+    @media (max-width:640px) {
+      .main-content-area-padded { padding-top: calc(max(1rem, env(safe-area-inset-top)) + 7.5rem) !important; }
+    }
+
+    /* ---------- สื่อในแชท: รูป / เสียง ---------- */
+    .bubble.media { padding:.2rem; background:transparent; }
+    .bubble-img { display:block; max-width:min(240px, 70vw); max-height:300px; border-radius:1rem; cursor:zoom-in; background:var(--hover); min-width:90px; min-height:90px; object-fit:cover; }
+    .aud { display:flex; align-items:center; gap:.6rem; min-width:190px; }
+    .aud-btn { width:2.2rem; height:2.2rem; border-radius:50%; border:0; cursor:pointer; flex:none; background:rgba(255,255,255,.28); color:inherit; }
+    .b-other .aud-btn { background:rgba(127,127,127,.25); }
+    .aud-bar { flex:1; height:4px; border-radius:2px; background:rgba(127,127,127,.35); position:relative; overflow:hidden; }
+    .aud-bar i { position:absolute; left:0; top:0; bottom:0; width:0; background:currentColor; }
+    .aud-t { font-size:.75rem; opacity:.85; min-width:2.2rem; text-align:right; }
+    .icon-btn { width:2.4rem; height:2.4rem; border-radius:50%; border:0; background:none; color:var(--muted); font-size:1.15rem; cursor:pointer; flex:none; }
+    .icon-btn:hover { background:var(--hover); }
+    .rec-bar { display:none; align-items:center; gap:.7rem; flex:1; }
+    .chat-composer.rec > :not(.rec-bar) { display:none !important; }
+    .chat-composer.rec .rec-bar { display:flex; }
+    .rec-dot { width:.7rem; height:.7rem; border-radius:50%; background:#ef4444; animation:blink 1s infinite; flex:none; }
+    @keyframes blink { 50% { opacity:.2; } }
+    #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:3500; display:none; align-items:center; justify-content:center; }
+    #lightbox img { max-width:100%; max-height:100%; object-fit:contain; }
   </style>
 </head>
 <body>
@@ -216,7 +247,7 @@
       <div class="menu-item text-red-500" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> ออกจากระบบ</div>
     </div>
 
-    <div class="flex-grow p-6 main-content-area-padded w-full max-w-5xl mx-auto">
+    <div class="flex-grow main-content-area-padded w-full max-w-5xl mx-auto">
 
       <div id="pushBanner" class="push-banner items-center justify-between gap-3 rounded-xl px-4 py-3 mb-6 max-w-3xl mx-auto">
         <div class="text-sm"><i class="fas fa-bell mr-2"></i>เปิดรับแจ้งเตือนบนเครื่องนี้ เพื่อไม่พลาดข้อความสำคัญและแชท</div>
@@ -432,9 +463,19 @@
               <button id="chatInfoBtn" class="hdr-btn" style="font-size:1.2rem" aria-label="ข้อมูลแชท"><i class="fas fa-circle-info"></i></button>
             </div>
             <div id="chatMessages" class="chat-messages"></div>
-            <div class="chat-composer">
-              <textarea id="chatInput" rows="1" class="field" placeholder="พิมพ์ข้อความ..." maxlength="2000"></textarea>
+            <div id="chatComposer" class="chat-composer">
+              <input type="file" id="chatImageInput" accept="image/*" style="display:none">
+              <button id="chatAttachBtn" class="icon-btn" aria-label="ส่งรูปภาพ"><i class="fas fa-image"></i></button>
+              <textarea id="chatInput" rows="1" class="field" placeholder="พิมพ์ข้อความหรือวางลิงก์..." maxlength="2000"></textarea>
+              <button id="chatMicBtn" class="icon-btn" aria-label="อัดเสียง"><i class="fas fa-microphone"></i></button>
               <button id="chatSendBtn" class="send-btn" aria-label="ส่ง"><i class="fas fa-paper-plane"></i></button>
+              <div class="rec-bar">
+                <button id="recCancel" type="button" class="icon-btn" style="color:#ef4444" aria-label="ยกเลิก"><i class="fas fa-trash"></i></button>
+                <span class="rec-dot"></span>
+                <span id="recTime" class="font-semibold">0:00</span>
+                <span class="muted text-sm flex-1">กำลังบันทึกเสียง...</span>
+                <button id="recSend" type="button" class="send-btn" aria-label="ส่งเสียง"><i class="fas fa-paper-plane"></i></button>
+              </div>
             </div>
           </div>
         </section>
@@ -475,6 +516,8 @@
     </div>
   </div>
 
+  <div id="lightbox"><img alt=""></div>
+
   <!-- ===================== Menu iframe ===================== -->
   <div id="fullMenuModal" class="modal">
     <div class="modal-content">
@@ -491,7 +534,7 @@
 
   <script>
     // ===================== CONFIG =====================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzRNJoRLmuHX7ruePnd2hbpaiEePVzZbTIx6cp4act20rLCZSkBdOB6ybdked9Kff8PsA/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxQuDd6wL0L57Jm4mz4_LtVgE0dTiDZ7XTa1_mTGQqoMoxnEEIqvT7oD-A3qac1P798dA/exec';
 
     // ⚠️ ใส่ค่าจาก Firebase Console → Project settings → Your apps (Web app)
     const FIREBASE_CONFIG = {
@@ -500,7 +543,7 @@
       projectId: 'smart-islam-school',
       storageBucket: 'smart-islam-school.firebasestorage.app',
       messagingSenderId: '24882421588',
-      appId: '1:24882421588:web:b086d2815d4dc177acf2c1'
+      appId: '1:24882421588:web:8203a395a5ba46f8acf2c1'
     };
     // ⚠️ Firebase Console → Project settings → Cloud Messaging → Web Push certificates → Key pair
     const VAPID_KEY = 'BFynaFWweeH3yFMKgbC55FrfPbqRePiSpqcMvp8YLoqiIXqvAqLbqi_sxbfyFUg2nBnbGA2RWT21ubZVo8A2wrs';
@@ -668,6 +711,53 @@
     }
     function pushConfigured() { return FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('YOUR_') !== 0 && VAPID_KEY.indexOf('YOUR_') !== 0; }
 
+    // รูปเพื่อนพร้อมโลโก้แอพห้อยมุมขวาล่าง (แบบ Facebook)
+    function toastAvatar(pic) {
+      if (!pic) return '<img src="' + PUSH_ICON + '" alt="" style="width:40px;height:40px;border-radius:10px;background:#fff;object-fit:cover;flex:none">';
+      return '<div style="position:relative;width:44px;height:44px;flex:none">' +
+        '<img src="' + escapeHtml(pic) + '" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:#fff">' +
+        '<img src="' + PUSH_ICON + '" alt="" style="position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;border:2px solid #2563eb;background:#fff;object-fit:cover"></div>';
+    }
+    function composeNotifIcon(pic) {
+      return new Promise((resolve) => {
+        if (!pic) return resolve(null);
+        const av = new Image(), logo = new Image();
+        av.crossOrigin = 'anonymous'; logo.crossOrigin = 'anonymous';
+        let n = 0, finished = false;
+        const finish = (v) => { if (!finished) { finished = true; resolve(v); } };
+        const draw = (x, img, cx, cy, r) => {
+          x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.closePath(); x.clip();
+          const s = Math.max(2 * r / img.naturalWidth, 2 * r / img.naturalHeight);
+          const w = img.naturalWidth * s, h = img.naturalHeight * s;
+          x.drawImage(img, cx - w / 2, cy - h / 2, w, h); x.restore();
+        };
+        const done = () => {
+          if (++n < 2) return;
+          try {
+            if (!av.naturalWidth) return finish(null);
+            const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
+            const x = c.getContext('2d');
+            draw(x, av, S / 2, S / 2, S / 2 - 6);
+            if (logo.naturalWidth) {
+              x.beginPath(); x.arc(S - 42, S - 42, 40, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill();
+              draw(x, logo, S - 42, S - 42, 34);
+            }
+            finish(c.toDataURL('image/png'));
+          } catch (e) { finish(null); }
+        };
+        av.onload = av.onerror = logo.onload = logo.onerror = done;
+        av.src = pic; logo.src = PUSH_ICON;
+        setTimeout(() => finish(null), 4000);
+      });
+    }
+    async function showSystemNotification(title, opts, pic) {
+      if (!swReg) return;
+      let icon = PUSH_ICON;
+      if (pic) icon = (await composeNotifIcon(pic)) || pic;
+      try { await swReg.showNotification(title, Object.assign({ icon: icon, badge: PUSH_ICON }, opts)); }
+      catch (e) { console.warn('showNotification:', e); }
+    }
+
     function showInAppToast(d) {
       let el = $('inAppToast');
       if (!el) {
@@ -677,7 +767,7 @@
         document.body.appendChild(el);
       }
       el.innerHTML = '<div style="display:flex;gap:10px;align-items:flex-start">' +
-        '<img src="' + PUSH_ICON + '" alt="" style="width:36px;height:36px;border-radius:8px;background:#fff;object-fit:cover;flex:none">' +
+        toastAvatar(d.icon) +
         '<div style="min-width:0"><div style="font-weight:700">' + escapeHtml(d.title || 'แจ้งเตือนใหม่') + '</div>' +
         '<div style="font-size:.85rem;white-space:pre-wrap;word-break:break-word">' + escapeHtml(toPlain(d.body || '').slice(0, 120)) + '</div></div></div>';
       el.style.display = 'block';
@@ -702,7 +792,16 @@
         if (d.type === 'chat') {
           const viewing = chat.cur && chat.cur.id === d.roomId && chatModal.style.display === 'flex' && !document.hidden;
           if (viewing) { fetchChatMessages(false); return; }
-          showInAppToast(d);
+          if (document.hidden && swReg && Notification.permission === 'granted') {
+            // แท็บเปิดอยู่แต่ถูกซ่อน/ไปแอพอื่น: ต้องให้ระบบเครื่องแสดงแจ้งเตือนเอง
+            showSystemNotification(d.title || 'KSW Teacher', {
+              body: toPlain(d.body || ''), tag: 'c-' + d.roomId, renotify: true,
+              image: d.image || undefined,
+              data: { type: 'chat', roomId: d.roomId || '', link: d.link || '' }
+            }, d.icon);
+          } else {
+            showInAppToast(d);
+          }
           if (chatModal.style.display === 'flex') loadChatRooms(); else refreshChatBadge();
           return;
         }
@@ -1306,7 +1405,7 @@
       return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
     }
     function linkify(t) {
-      return escapeHtml(t).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="chat-link">${u}</a>`);
+      return escapeHtml(t).replace(/((?:https?:\/\/|www\.)[^\s<]+)/gi, u => `<a href="${/^www\./i.test(u) ? 'https://' + u : u}" target="_blank" rel="noopener noreferrer" class="chat-link">${u}</a>`);
     }
 
     // ---------- เปิด/ปิด ----------
@@ -1320,6 +1419,7 @@
       if (roomId) await openChatRoomById(roomId);
     }
     function closeChat() {
+      stopAudio(); if (rec.mr) stopRecording(true);
       stopChatTimers();
       chat.cur = null;
       chatModal.style.display = 'none';
@@ -1334,7 +1434,7 @@
     function stopChatTimers() { clearInterval(chat.pollT); clearInterval(chat.listT); chat.pollT = chat.listT = null; }
 
     $('chatBtn').addEventListener('click', () => openChat());
-    $('chatBackBtn').addEventListener('click', () => { chat.cur = null; chatShell.dataset.view = 'list'; showConvEmpty(); renderChatRooms(); });
+    $('chatBackBtn').addEventListener('click', () => { stopAudio(); if (rec.mr) stopRecording(true); chat.cur = null; chatShell.dataset.view = 'list'; showConvEmpty(); renderChatRooms(); });
     $('chatNewBtn').addEventListener('click', () => openPicker('dm'));
     $('chatSearch').addEventListener('input', (e) => { chat.filter = e.target.value.trim().toLowerCase(); renderChatRooms(); });
     $('chatInfoBtn').addEventListener('click', openChatInfo);
@@ -1392,6 +1492,7 @@
 
     // ---------- ห้องแชท ----------
     async function openChatRoom(room) {
+      stopAudio(); if (rec.mr) stopRecording(true);
       chat.cur = { id: room.id, type: room.type, name: room.name, pic: room.pic, memberIds: room.memberIds || [] };
       Object.assign(chat, { msgs: [], pending: [], reads: {}, cursor: 0, lastMarked: 0, hasMore: false, sig: '' });
       chatShell.dataset.view = 'conv';
@@ -1496,13 +1597,21 @@
         }
         html += `<div class="msg-row ${mine ? 'mine' : ''}">${av}<div class="msg-col">` +
           (isGroup && !mine && firstOfRun ? `<div class="msg-name">${escapeHtml(m.senderName || m.senderId)}</div>` : '') +
-          `<div class="bubble ${mine ? 'b-mine' : 'b-other'} ${m.tmp ? 'pend' : ''}">${linkify(m.text)}</div>${foot}</div></div>`;
+          `<div class="bubble ${mine ? 'b-mine' : 'b-other'} ${m.tmp ? 'pend' : ''} ${m.type === 'image' ? 'media' : ''}">${bubbleInner(m)}</div>${foot}</div></div>`;
       });
       el.innerHTML = html;
       if (nearBottom) el.scrollTop = el.scrollHeight;
+      el.querySelectorAll('img.bubble-img').forEach(im => {
+        if (!im.complete) im.addEventListener('load', () => { if (nearBottom) el.scrollTop = el.scrollHeight; }, { once: true });
+      });
+      restoreAudioUI();
     }
 
     chatMessagesEl.addEventListener('click', async (e) => {
+      const audBtn = e.target.closest('[data-aud]');
+      if (audBtn) { toggleAudio(audBtn.dataset.aud, +audBtn.dataset.dur || 0); return; }
+      const bigImg = e.target.closest('.bubble-img');
+      if (bigImg) { openLightbox(bigImg.dataset.full || bigImg.src); return; }
       const retry = e.target.closest('[data-retry]');
       if (retry) {
         const p = chat.pending.find(x => x.tmp === retry.dataset.retry);
@@ -1544,12 +1653,19 @@
     }
     async function deliverPending(room, p) {
       try {
-        const out = await api('chatSend', { roomId: room.id, text: p.text });
+        let out, sentText = p.text;
+        if (p.upload) {
+          out = await api('chatUpload', { roomId: room.id, kind: p.upload.kind, base64: p.upload.base64, mimeType: p.upload.mimeType, duration: p.upload.duration || 0 });
+          if (p.upload.kind === 'image') { sentText = JSON.stringify({ id: out.fileId }); if (p.localUrl) imgCache.set(out.fileId, p.localUrl); }
+          else { sentText = JSON.stringify({ id: out.fileId, dur: p.upload.duration || 0 }); if (p.localUrl) audioCache.set(out.fileId, p.localUrl); }
+        } else {
+          out = await api('chatSend', { roomId: room.id, text: p.text });
+        }
         chat.pending = chat.pending.filter(x => x !== p);
         if (chat.cur && chat.cur.id === room.id) {
           // ไม่ขยับ cursor ที่นี่ เพื่อไม่ให้ข้ามข้อความของคนอื่นที่เข้ามาก่อน — การโพลล์ถัดไปจะดึงมาให้ครบ
           if (!chat.msgs.some(m => m.id === out.id)) {
-            chat.msgs.push({ id: out.id, senderId: loggedInUserId, senderName: loggedInUserFullName, text: p.text, type: 'text' });
+            chat.msgs.push({ id: out.id, senderId: loggedInUserId, senderName: loggedInUserFullName, text: sentText, type: p.type || 'text' });
             chat.msgs.sort((a, b) => a.id - b.id);
           }
           renderChatMessages(true, true);
@@ -1560,6 +1676,170 @@
         p.failed = true;
         if (chat.cur && chat.cur.id === room.id) renderChatMessages(true, true);
       }
+    }
+
+    // =====================================================================
+    //  สื่อในแชท: รูปภาพ + ข้อความเสียง
+    // =====================================================================
+    const imgCache = new Map();    // fileId -> URL ในเครื่อง (แสดงทันทีหลังส่ง)
+    const audioCache = new Map();  // fileId/tmp -> blob URL
+
+    function fmtDur(s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
+    function parseMedia(m) { try { return JSON.parse(m.text) || {}; } catch (e) { return {}; } }
+
+    function bubbleInner(m) {
+      if (m.type === 'image') {
+        const j = parseMedia(m);
+        const src = j.local || imgCache.get(j.id) || ('https://lh3.googleusercontent.com/d/' + encodeURIComponent(j.id || ''));
+        return `<img class="bubble-img" src="${escapeHtml(src)}" data-full="${escapeHtml(src)}" alt="รูปภาพ" loading="lazy">`;
+      }
+      if (m.type === 'audio') {
+        const j = parseMedia(m);
+        const key = j.id || m.tmp || '';
+        return `<div class="aud"><button type="button" class="aud-btn" data-aud="${escapeHtml(key)}" data-dur="${j.dur || 0}" aria-label="เล่นเสียง"><i class="fas fa-play"></i></button><div class="aud-bar"><i></i></div><span class="aud-t">${fmtDur(j.dur)}</span></div>`;
+      }
+      return linkify(m.text);
+    }
+
+    function queueMedia(room, p) {
+      if (chat.cur && chat.cur.id === room.id) { chat.pending.push(p); renderChatMessages(true, true); }
+      deliverPending(room, p);
+    }
+
+    // ---------- ส่งรูป ----------
+    $('chatAttachBtn').addEventListener('click', () => $('chatImageInput').click());
+    $('chatImageInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      const room = chat.cur;
+      if (!f || !room) return;
+      if (f.type.indexOf('image/') !== 0) { Swal.fire('รองรับเฉพาะรูปภาพ', '', 'warning'); return; }
+      const img = await resizeImage(f, 1280);
+      const localUrl = 'data:' + img.mimeType + ';base64,' + img.base64;
+      queueMedia(room, {
+        tmp: 't' + Date.now() + Math.random().toString(36).slice(2, 6), ts: Date.now(),
+        senderId: loggedInUserId, senderName: loggedInUserFullName,
+        type: 'image', text: JSON.stringify({ local: localUrl }), localUrl: localUrl,
+        upload: { kind: 'image', base64: img.base64, mimeType: img.mimeType }
+      });
+    });
+
+    // ---------- เปิดดูรูปเต็มจอ ----------
+    const lightbox = $('lightbox');
+    function openLightbox(src) { lightbox.querySelector('img').src = src; lightbox.style.display = 'flex'; }
+    lightbox.addEventListener('click', () => { lightbox.style.display = 'none'; lightbox.querySelector('img').src = ''; });
+
+    // ---------- เล่นเสียง ----------
+    const AUD = { key: null, el: null, dur: 0 };
+    function audBtns(key) { return Array.from(chatMessagesEl.querySelectorAll('[data-aud]')).filter(b => b.dataset.aud === key); }
+    function setAudBtn(key, state) {
+      const ic = state === 'pause' ? 'fa-pause' : (state === 'load' ? 'fa-spinner fa-spin' : 'fa-play');
+      audBtns(key).forEach(b => { b.innerHTML = '<i class="fas ' + ic + '"></i>'; });
+    }
+    function setAudProgress(key, p) {
+      audBtns(key).forEach(b => { const bar = b.closest('.aud').querySelector('.aud-bar i'); if (bar) bar.style.width = Math.min(100, Math.max(0, p * 100)) + '%'; });
+    }
+    function restoreAudioUI() {
+      if (AUD.key && AUD.el && !AUD.el.paused) {
+        setAudBtn(AUD.key, 'pause');
+        setAudProgress(AUD.key, AUD.el.currentTime / (AUD.dur || AUD.el.duration || 1));
+      }
+    }
+    function stopAudio() {
+      if (AUD.el) { try { AUD.el.pause(); } catch (e) {} }
+      const k = AUD.key;
+      AUD.key = null; AUD.el = null;
+      if (k) { setAudBtn(k, 'play'); setAudProgress(k, 0); }
+    }
+    async function toggleAudio(key, dur) {
+      if (!key || !chat.cur) return;
+      if (AUD.key === key && AUD.el) { if (AUD.el.paused) AUD.el.play(); else AUD.el.pause(); return; }
+      stopAudio();
+      let url = audioCache.get(key);
+      if (!url) {
+        setAudBtn(key, 'load');
+        try {
+          const out = await api('chatFile', { roomId: chat.cur.id, fileId: key });
+          const bin = atob(out.base64), arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          url = URL.createObjectURL(new Blob([arr], { type: out.mime || 'audio/webm' }));
+          audioCache.set(key, url);
+        } catch (err) {
+          setAudBtn(key, 'play');
+          if (err.code !== 'AUTH') Swal.fire('เล่นเสียงไม่สำเร็จ', err.message || 'ไม่สามารถโหลดไฟล์เสียงได้', 'error');
+          return;
+        }
+      }
+      const el = new Audio(url);
+      AUD.key = key; AUD.el = el; AUD.dur = dur || 0;
+      el.addEventListener('timeupdate', () => setAudProgress(key, el.currentTime / (AUD.dur || el.duration || 1)));
+      el.addEventListener('play', () => setAudBtn(key, 'pause'));
+      el.addEventListener('pause', () => { if (AUD.el === el) setAudBtn(key, 'play'); });
+      el.addEventListener('ended', () => { setAudBtn(key, 'play'); setAudProgress(key, 0); if (AUD.el === el) { AUD.key = null; AUD.el = null; } });
+      el.addEventListener('error', () => { setAudBtn(key, 'play'); Swal.fire('เล่นเสียงไม่ได้', 'เบราว์เซอร์นี้อาจไม่รองรับรูปแบบเสียงนี้', 'info'); });
+      el.play().catch(() => setAudBtn(key, 'play'));
+    }
+
+    // ---------- อัดเสียง ----------
+    const rec = { mr: null, chunks: [], stream: null, t0: 0, timer: null, mime: '', room: null, cancelled: false };
+    const chatComposer = $('chatComposer');
+    function updateRecTime() { $('recTime').textContent = fmtDur((Date.now() - rec.t0) / 1000); }
+    $('chatMicBtn').addEventListener('click', startRecording);
+    $('recCancel').addEventListener('click', () => stopRecording(true));
+    $('recSend').addEventListener('click', () => stopRecording(false));
+
+    async function startRecording() {
+      if (!chat.cur || rec.mr) return;
+      if (!navigator.mediaDevices || !window.MediaRecorder) { Swal.fire('ไม่รองรับ', 'เบราว์เซอร์นี้ไม่รองรับการอัดเสียง', 'info'); return; }
+      stopAudio();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        const mime = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+        const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        rec.stream = stream; rec.mr = mr; rec.chunks = []; rec.room = chat.cur; rec.cancelled = false;
+        rec.mime = mr.mimeType || mime || 'audio/webm';
+        mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+        mr.onstop = finishRecording;
+        mr.start();
+        rec.t0 = Date.now();
+        chatComposer.classList.add('rec');
+        updateRecTime();
+        rec.timer = setInterval(() => { updateRecTime(); if (Date.now() - rec.t0 >= 180000) stopRecording(false); }, 250);
+      } catch (err) {
+        Swal.fire('ใช้ไมโครโฟนไม่ได้', 'กรุณาอนุญาตการใช้ไมโครโฟนให้เว็บนี้ในการตั้งค่าเบราว์เซอร์', 'warning');
+      }
+    }
+    function stopRecording(cancel) {
+      if (!rec.mr) return;
+      rec.cancelled = !!cancel;
+      clearInterval(rec.timer);
+      try { if (rec.mr.state !== 'inactive') rec.mr.stop(); else finishRecording(); } catch (e) { finishRecording(); }
+    }
+    function finishRecording() {
+      const room = rec.room, chunks = rec.chunks, mime = rec.mime;
+      const dur = Math.round((Date.now() - rec.t0) / 1000);
+      if (rec.stream) rec.stream.getTracks().forEach(t => t.stop());
+      clearInterval(rec.timer);
+      chatComposer.classList.remove('rec');
+      const cancelled = rec.cancelled;
+      rec.mr = null; rec.stream = null; rec.chunks = [];
+      if (cancelled || !room || !chunks.length) return;
+      if (dur < 1) { Swal.fire({ icon: 'info', title: 'สั้นเกินไป', text: 'กดค้างอัดเสียงให้นานกว่า 1 วินาที', timer: 1800, showConfirmButton: false }); return; }
+      const blob = new Blob(chunks, { type: (mime || 'audio/webm').split(';')[0] });
+      if (blob.size > 4300000) { Swal.fire('ไฟล์เสียงใหญ่เกินไป', 'กรุณาอัดให้สั้นลง', 'warning'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const tmp = 't' + Date.now() + Math.random().toString(36).slice(2, 6);
+        const localUrl = URL.createObjectURL(blob);
+        audioCache.set(tmp, localUrl);
+        queueMedia(room, {
+          tmp: tmp, ts: Date.now(), senderId: loggedInUserId, senderName: loggedInUserFullName,
+          type: 'audio', text: JSON.stringify({ dur: dur }), localUrl: localUrl,
+          upload: { kind: 'audio', base64: String(reader.result).split(',')[1], mimeType: mime || 'audio/webm', duration: dur }
+        });
+      };
+      reader.readAsDataURL(blob);
     }
 
     // ---------- เลือกผู้ใช้: แชทใหม่ / สร้างกลุ่ม / เพิ่มสมาชิก ----------
@@ -1747,6 +2027,7 @@
     }
 
     // ---------- Start ----------
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
     boot();
   </script>
 </body>
